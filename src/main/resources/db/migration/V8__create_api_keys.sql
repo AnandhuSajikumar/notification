@@ -3,7 +3,7 @@
 -- key_hash; the tenant is whoever owns that row (never taken from the request body).
 
 CREATE SEQUENCE api_keys_seq
-    INCREMENT BY 50   -- must match @SequenceGenerator(allocationSize = 50) in ApiKey.java
+    INCREMENT BY 50
     START WITH 1;
 
 CREATE TABLE api_keys (
