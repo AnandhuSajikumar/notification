@@ -8,13 +8,15 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 @Entity
-@NoArgsConstructor
 @Table(name = "tenants")
 @Getter
 public class Tenant {
 
     public Tenant(String name) {
         this.name = name;
+    }
+
+    protected Tenant() {
     }
 
     @Id
