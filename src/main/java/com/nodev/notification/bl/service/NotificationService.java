@@ -31,9 +31,6 @@ public class NotificationService {
             throw new RateLimitExceededException(request.getRecipientId());
         }
 
-        // Fast-path check: NOT the real safety net (that's the DB unique
-        // constraint below) - lets us fail cleanly and cheaply in the
-        // common, non-racing case.
         notificationRequestRepository.findByIdempotencyKey(request.getIdempotencyKey())
                 .ifPresent(existing -> {
                     throw new DuplicateNotificationException(request.getIdempotencyKey());
@@ -50,8 +47,7 @@ public class NotificationService {
         try {
             notification = notificationRequestRepository.saveAndFlush(notification);
         } catch (DataIntegrityViolationException e) {
-            // The real safety net - the DB's UNIQUE constraint (V1
-            // migration) rejects a raced duplicate insert here.
+
             log.warn("Duplicate idempotencyKey rejected at DB level: {}", request.getIdempotencyKey());
             throw new DuplicateNotificationException(request.getIdempotencyKey());
         }
