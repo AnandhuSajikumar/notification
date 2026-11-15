@@ -8,10 +8,10 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 /**
- * Synced recipient contact info - the "identify" pattern (Novu/Knock/Courier
- * all use this). The calling service remains the source of truth for who
- * the user actually is; this is just enough to deliver to them, kept
- * current via upsertContactInfo() whenever the caller syncs.
+ * A tenant's saved contact: recipientId is the tenant's own opaque identifier
+ * for the person ("user 123"), unique PER TENANT (two tenants can both have a
+ * "123"). Created either by an explicit sync or by an inline recipient on a
+ * send request (#6); the next request can then refer to it by recipientId.
  */
 @Entity
 @Table(name = "subscribers")
@@ -24,7 +24,13 @@ public class Subscriber {
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "subscriber_seq_gen")
     private Long id;
 
-    @Column(name = "recipient_id", nullable = false, unique = true)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tenant_id", nullable = false, updatable = false)
+    private Tenant tenant;
+
+    // Uniqueness is (tenant_id, recipient_id) in the migration, not a
+    // column-level unique=true, which would make it global.
+    @Column(name = "recipient_id", nullable = false, updatable = false)
     private String recipientId;
 
     @Column(name = "email")
@@ -42,19 +48,29 @@ public class Subscriber {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public Subscriber(String recipientId, String email, String phone, String pushToken) {
+    public Subscriber(Tenant tenant, String recipientId, String email, String phone, String pushToken) {
+        this.tenant = tenant;
         this.recipientId = recipientId;
         this.email = email;
         this.phone = phone;
         this.pushToken = pushToken;
     }
 
-    // The upsert target - called on an EXISTING subscriber when the caller
-    // re-syncs (e.g. the engineer's email changed in the task-assignment app).
-    public void upsertContactInfo(String email, String phone, String pushToken) {
-        this.email = email;
-        this.phone = phone;
-        this.pushToken = pushToken;
+    // Merge semantics (#32): only fields that are actually supplied (non-null)
+    // are updated; anything left out keeps its saved value. So an inline
+    // recipient carrying just an email cannot wipe a saved phone number.
+    // Callers should reject blank strings before this point - a blank is
+    // "supplied", not "missing".
+    public void mergeContactInfo(String email, String phone, String pushToken) {
+        if (email != null) {
+            this.email = email;
+        }
+        if (phone != null) {
+            this.phone = phone;
+        }
+        if (pushToken != null) {
+            this.pushToken = pushToken;
+        }
     }
 
     @PrePersist
