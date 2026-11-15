@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Type;
+import org.hibernate.dialect.pagination.FetchLimitHandler;
 
 import java.time.Instant;
 import java.util.Map;
@@ -16,7 +17,8 @@ public class OutboxEvent {
     protected OutboxEvent() {
     }
 
-    public OutboxEvent(Long aggregateId, String eventType, Map<String, Object> payload) {
+    public OutboxEvent(Long aggregateId, Tenant tenant, String eventType, Map<String, Object> payload) {
+        this.tenant = tenant;
         this.aggregateId = aggregateId;
         this.eventType = eventType;
         this.payload = payload;
@@ -26,6 +28,10 @@ public class OutboxEvent {
     @SequenceGenerator(name = "outbox_seq_gen", sequenceName = "outbox_events_seq", allocationSize = 50)
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "outbox_seq_gen")
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tenant_id",nullable = false, updatable = false)
+    private Tenant tenant;
 
     @Column(name = "aggregate_id", nullable = false)
     private Long aggregateId;
