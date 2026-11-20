@@ -6,5 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface SubscriberRepository extends JpaRepository<Subscriber, Long> {
-    Optional<Subscriber> findByRecipientId(String recipientId);
+
+    // A recipientId is only unique within a tenant (#7), so every lookup names the tenant.
+
+    Optional<Subscriber> findByTenant_IdAndRecipientId(Long tenantId, String recipientId);
 }
