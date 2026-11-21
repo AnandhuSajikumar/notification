@@ -14,10 +14,52 @@ import java.util.stream.Collectors;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    // Kept for now: replaced by RequestInProgressException (#37). Remove together
+    // with the class once nothing throws it any more.
     @ExceptionHandler(DuplicateNotificationException.class)
     public ResponseEntity<GenericResponse<Void>> handleDuplicate(DuplicateNotificationException e) {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // First request with this key is still being processed (#37).
+    @ExceptionHandler(RequestInProgressException.class)
+    public ResponseEntity<GenericResponse<Void>> handleRequestInProgress(RequestInProgressException e) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // Same idempotency key, different request (#37).
+    @ExceptionHandler(IdempotencyKeyReuseException.class)
+    public ResponseEntity<GenericResponse<Void>> handleIdempotencyKeyReuse(IdempotencyKeyReuseException e) {
+        return ResponseEntity
+                .status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // Unknown or archived template key (#13).
+    @ExceptionHandler(TemplateNotFoundException.class)
+    public ResponseEntity<GenericResponse<Void>> handleTemplateNotFound(TemplateNotFoundException e) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // Missing or empty placeholder values (#13). The message names them.
+    @ExceptionHandler(MissingVariablesException.class)
+    public ResponseEntity<GenericResponse<Void>> handleMissingVariables(MissingVariablesException e) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // No way to reach the recipient on the template's channel (#35, #36).
+    @ExceptionHandler(RecipientUnreachableException.class)
+    public ResponseEntity<GenericResponse<Void>> handleRecipientUnreachable(RecipientUnreachableException e) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
                 .body(GenericResponse.failure(e.getMessage()));
     }
 
@@ -52,6 +94,8 @@ public class GlobalExceptionHandler {
                 .body(GenericResponse.failure(message));
     }
 
+    // Backstop only. TenantNotSetException lands here on purpose: it is a programming
+    // error, so it must surface as a loud internal error, never a friendly 4xx.
     @ExceptionHandler(Exception.class)
     public ResponseEntity<GenericResponse<Void>> handleUnexpected(Exception e) {
         log.error("Unhandled exception", e);
