@@ -32,9 +32,9 @@ public class RateLimiter {
 
     private final StringRedisTemplate redisTemplate;
 
-    public boolean allow(String recipientId) {
+    public boolean allow(Long tenantId ,String recipientId) {
         long windowBucket = Instant.now().getEpochSecond() / WINDOW.getSeconds();
-        String key = "ratelimit:" + recipientId + ":" + windowBucket;
+        String key = "ratelimit:" + tenantId + ":" + recipientId + ":" + windowBucket;
 
         Long count = redisTemplate.opsForValue().increment(key);
 
