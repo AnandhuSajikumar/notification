@@ -63,6 +63,14 @@ public class GlobalExceptionHandler {
                 .body(GenericResponse.failure(e.getMessage()));
     }
 
+    // The tenant exists but is not active (suspended).
+    @ExceptionHandler(TenantSuspendedException.class)
+    public ResponseEntity<GenericResponse<Void>> handleTenantSuspended(TenantSuspendedException e) {
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
     @ExceptionHandler(NotificationNotFoundException.class)
     public ResponseEntity<GenericResponse<Void>> handleNotFound(NotificationNotFoundException e) {
         return ResponseEntity
