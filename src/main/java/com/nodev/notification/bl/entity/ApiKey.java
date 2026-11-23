@@ -11,7 +11,8 @@ import java.time.Instant;
 @Table(name = "api_keys")
 public class ApiKey {
 
-    public ApiKey(String keyHash, String keyPrefix, String label) {
+    public ApiKey(Tenant tenant, String keyHash, String keyPrefix, String label) {
+        this.tenant = tenant;
         this.keyHash = keyHash;
         this.keyPrefix = keyPrefix;
         this.label = label;
