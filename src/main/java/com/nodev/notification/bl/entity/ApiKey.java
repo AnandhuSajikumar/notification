@@ -48,15 +48,15 @@ public class ApiKey {
     @Column(name = "revoked_at")
     private Instant revokedAt;
 
-    private boolean isRevoked() {
+    public boolean isRevoked() {
         return revokedAt != null;
     }
 
-    private void revoke() {
+    public void revoke() {
         if (revokedAt == null) revokedAt = Instant.now();
     }
 
-    private void markUsed(Instant at) {
+    public void markUsed(Instant at) {
         this.lastUsedAt = at;
     }
 
