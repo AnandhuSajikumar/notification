@@ -1,4 +1,4 @@
-package com.nodev.notification.bl.entity.tenant;
+package com.nodev.notification.bl.tenant;
 
 import com.nodev.notification.exceptionHandler.TenantNotSetException;
 
