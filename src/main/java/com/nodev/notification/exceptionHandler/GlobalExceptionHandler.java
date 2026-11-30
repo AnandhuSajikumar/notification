@@ -2,6 +2,7 @@ package com.nodev.notification.exceptionHandler;
 
 import com.nodev.notification.model.GenericResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -47,9 +48,18 @@ public class GlobalExceptionHandler {
                 .body(GenericResponse.failure(e.getMessage()));
     }
 
-    // Missing or empty placeholder values (#13). The message names them.
-    @ExceptionHandler(MissingVariablesException.class)
-    public ResponseEntity<GenericResponse<Void>> handleMissingVariables(MissingVariablesException e) {
+    // Missing, blank or unsupported-type placeholder values (#13, #40). The message names
+    // every problem at once.
+    @ExceptionHandler(InvalidVariablesException.class)
+    public ResponseEntity<GenericResponse<Void>> handleInvalidVariables(InvalidVariablesException e) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // A malformed template, found when a version is published (#14). The tenant wrote it.
+    @ExceptionHandler(TemplateSyntaxException.class)
+    public ResponseEntity<GenericResponse<Void>> handleTemplateSyntax(TemplateSyntaxException e) {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(GenericResponse.failure(e.getMessage()));
@@ -60,6 +70,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<GenericResponse<Void>> handleRecipientUnreachable(RecipientUnreachableException e) {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
+                .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // Missing, malformed, unknown or revoked API key. A 401 should tell the client which
+    // authentication scheme to use, hence the WWW-Authenticate header.
+    @ExceptionHandler(InvalidApiKeyException.class)
+    public ResponseEntity<GenericResponse<Void>> handleInvalidApiKey(InvalidApiKeyException e) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
                 .body(GenericResponse.failure(e.getMessage()));
     }
 
