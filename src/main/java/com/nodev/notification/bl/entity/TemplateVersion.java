@@ -1,6 +1,8 @@
 package com.nodev.notification.bl.entity;
 
 import com.nodev.notification.bl.entity.enums.TemplateVersionStatus;
+import com.nodev.notification.exceptionHandler.InvalidTemplateContentException;
+import com.nodev.notification.exceptionHandler.InvalidTemplateStateException;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -10,7 +12,25 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-
+/**
+ * One version of a template's content. Lifecycle:
+ *   DRAFT      editable; cannot be live
+ *   PUBLISHED  frozen (content and placeholders never change); may be marked live
+ *   ARCHIVED   frozen; cannot be made live or used for new requests, but stays
+ *              readable so notifications already pinned to it keep working
+ *
+ * Exactly one version per template is live at any time (decision #25). The
+ * database guarantees AT MOST one (partial unique index) and that a live
+ * version is always PUBLISHED (check constraint); "at least one" comes from the
+ * operations: creating a template creates version 1 already live, switching
+ * live is one transaction, and archiving the live version is rejected.
+ *
+ * tenant is copied from the template (so it can never disagree with it) and is
+ * kept on this row so row-level security can apply to this table directly.
+ *
+ * content is shaped per channel; the shape is checked when the version is
+ * published, not by the database.
+ */
 @Entity
 @Table(name = "template_versions")
 @Getter
@@ -23,6 +43,7 @@ public class TemplateVersion {
         this.content = content;
     }
 
+    // JPA only.
     protected TemplateVersion() {
     }
 
@@ -53,6 +74,7 @@ public class TemplateVersion {
     @Column(name = "content", columnDefinition = "jsonb", nullable = false)
     private Map<String, Object> content;
 
+    // Captured at publish time so the per-request check never has to parse content.
     @Type(JsonType.class)
     @Column(name = "required_placeholders", columnDefinition = "jsonb")
     private List<String> requiredPlaceholders;
@@ -66,27 +88,34 @@ public class TemplateVersion {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-
+    // Drafts only.
     public void updateContent(Map<String, Object> newContent) {
         if (status != TemplateVersionStatus.DRAFT) {
-            throw new IllegalStateException("Only a draft version can be edited");
+            throw new InvalidTemplateStateException("Only a draft version can be edited");
         }
         this.content = newContent;
     }
 
+    // Called after the publish-time validation has passed (#14).
     public void publish(List<String> placeholders) {
         if (status != TemplateVersionStatus.DRAFT) {
-            throw new IllegalStateException("Only a draft version can be published");
+            throw new InvalidTemplateStateException("Only a draft version can be published");
         }
         this.requiredPlaceholders = placeholders;
         this.status = TemplateVersionStatus.PUBLISHED;
         this.publishedAt = Instant.now();
     }
 
-    public void markLive() {
+    // Separate from markLive so the service can check BEFORE it clears the current live
+    // version: that clear has to be flushed first because of the one-live-version index.
+    public void requireCanBeLive() {
         if (status != TemplateVersionStatus.PUBLISHED) {
-            throw new IllegalStateException("Only a published version can be made live");
+            throw new InvalidTemplateContentException("Only a published version can be made live");
         }
+    }
+
+    public void markLive() {
+        requireCanBeLive();
         this.isLive = true;
     }
 
@@ -96,7 +125,7 @@ public class TemplateVersion {
 
     public void archive() {
         if (isLive) {
-            throw new IllegalStateException(
+            throw new InvalidTemplateStateException(
                     "This version is live. Make another version live first, then archive this one.");
         }
         this.status = TemplateVersionStatus.ARCHIVED;

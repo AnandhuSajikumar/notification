@@ -2,6 +2,7 @@ package com.nodev.notification.bl.entity;
 
 import com.nodev.notification.bl.entity.enums.Channel;
 import com.nodev.notification.bl.entity.enums.TemplateStatus;
+import com.nodev.notification.bl.template.TemplateType;
 import jakarta.persistence.*;
 import lombok.Getter;
 
@@ -25,7 +26,7 @@ import java.time.Instant;
 @Getter
 public class Template {
 
-    public Template(Tenant tenant, String templateKey, Channel channel, String templateType, String name) {
+    public Template(Tenant tenant, String templateKey, Channel channel, TemplateType templateType, String name) {
         this.tenant = tenant;
         this.templateKey = templateKey;
         this.channel = channel;
@@ -52,8 +53,9 @@ public class Template {
     @Column(name = "channel", nullable = false, updatable = false)
     private Channel channel;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "template_type", nullable = false, updatable = false)
-    private String templateType;
+    private TemplateType templateType;
 
     @Column(name = "name", nullable = false)
     private String name;
