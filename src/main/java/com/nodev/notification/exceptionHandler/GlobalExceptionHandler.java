@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -81,6 +82,36 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
                 .body(GenericResponse.failure(e.getMessage()));
+    }
+
+    // The body could not be read: broken JSON, a wrong type, or an unknown enum value such as an
+    // invalid channel or template type. The client's mistake, so 400 - not the 500 catch-all.
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<GenericResponse<Void>> handleUnreadableBody(HttpMessageNotReadableException e) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(GenericResponse.failure("Request body is malformed or contains an invalid value"));
+    }
+
+    // Template management errors (#14, #21 - #25, #44).
+    @ExceptionHandler(TemplateKeyTakenException.class)
+    public ResponseEntity<GenericResponse<Void>> handleTemplateKeyTaken(TemplateKeyTakenException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(GenericResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidTemplateStateException.class)
+    public ResponseEntity<GenericResponse<Void>> handleInvalidTemplateState(InvalidTemplateStateException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(GenericResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(TemplateVersionNotFoundException.class)
+    public ResponseEntity<GenericResponse<Void>> handleTemplateVersionNotFound(TemplateVersionNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(GenericResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler({UnsupportedChannelException.class, InvalidTemplateContentException.class})
+    public ResponseEntity<GenericResponse<Void>> handleInvalidTemplateRequest(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(GenericResponse.failure(e.getMessage()));
     }
 
     // The tenant exists but is not active (suspended).
