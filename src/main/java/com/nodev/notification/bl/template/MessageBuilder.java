@@ -13,4 +13,5 @@ import java.util.Set;
 
     //Builds the finished message
     M build(Map<String, Object> content, Map<String, Object> variables);
+
 }
