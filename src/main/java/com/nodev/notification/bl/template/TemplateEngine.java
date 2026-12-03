@@ -65,11 +65,16 @@ public class TemplateEngine {
         return new ParsedText(segments);
     }
 
+    /** The one definition of a valid placeholder / variable name (#41). */
+    public static boolean isValidName(String name) {
+        return VALID_NAME.matcher(name).matches();
+    }
+
     private static void requireValidName(String name, int position) {
         if (name.isEmpty()) {
             throw new TemplateSyntaxException("Empty placeholder name at position " + position);
         }
-        if (!VALID_NAME.matcher(name).matches()) {
+        if (!isValidName(name)) {
             throw new TemplateSyntaxException("Invalid placeholder name '" + name + "' at position " + position
                     + ": use letters, digits and underscores, starting with a letter or underscore");
         }
