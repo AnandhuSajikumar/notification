@@ -7,6 +7,8 @@ import com.nodev.notification.model.GenericResponse;
 import com.nodev.notification.model.NotificationResponse;
 import com.nodev.notification.bl.service.DlqService;
 import com.nodev.notification.bl.service.NotificationService;
+import com.nodev.notification.bl.tenant.CurrentTenant;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,10 +27,10 @@ public class NotificationController {
 
     @PostMapping
     public ResponseEntity<GenericResponse<NotificationResponse>> createNotification(
+        @CurrentTenant Long tenantId,
             @Valid @RequestBody CreateNotificationRequest request) {
 
-        NotificationRequest created = notificationService.createNotification(request);
-
+        NotificationRequest created = notificationService.createNotification(tenantId, request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(GenericResponse.success("Notification request accepted", new NotificationResponse(created)));
