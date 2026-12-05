@@ -3,9 +3,7 @@ package com.nodev.notification.bl.entity;
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 import jakarta.persistence.*;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Type;
-import org.hibernate.dialect.pagination.FetchLimitHandler;
 
 import java.time.Instant;
 import java.util.Map;
@@ -17,7 +15,7 @@ public class OutboxEvent {
     protected OutboxEvent() {
     }
 
-    public OutboxEvent(Long aggregateId, Tenant tenant, String eventType, Map<String, Object> payload) {
+    public OutboxEvent(Tenant tenant, Long aggregateId, String eventType, Map<String, Object> payload) {
         this.tenant = tenant;
         this.aggregateId = aggregateId;
         this.eventType = eventType;
