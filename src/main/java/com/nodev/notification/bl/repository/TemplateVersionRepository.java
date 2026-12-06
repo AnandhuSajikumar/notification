@@ -12,7 +12,7 @@ public interface TemplateVersionRepository extends JpaRepository<TemplateVersion
     // The version pinned onto a new notification (#11, #25). Explicit query so the
     // boolean field name (isLive) can't be misread by the derived-query parser.
     // At most one row can match: the partial unique index in V11 guarantees it.
-    @Query("SELECT v FROM TemplateVersion v WHERE v.template.id = :templateId AND v.isLive = true")
+    @Query("SELECT v FROM TemplateVersion v JOIN FETCH  V. template WHERE v.template.id = :templateId AND v.isLive = true")
     Optional<TemplateVersion> findLiveVersion(@Param("templateId") Long templateId);
 
     Optional<TemplateVersion> findByTemplate_IdAndVersionNumber(Long templateId, int versionNumber);
