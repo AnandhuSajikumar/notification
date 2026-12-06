@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @RequiredArgsConstructor
 public class RetryExecutor {
-    private final SubscriberResolver subscriberResolver;
     private final RetryPolicy retryPolicy;
     private final DispatchService dispatchService;
     private final RetryOutcomeRecorder retryOutcomeRecorder;
