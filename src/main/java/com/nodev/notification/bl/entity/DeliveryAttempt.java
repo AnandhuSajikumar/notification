@@ -88,8 +88,8 @@ public class DeliveryAttempt {
         this.gateway = gateway;
     }
 
-    public void markSuccess(String providerMessageId) {
-        this.result = AttemptResult.SUCCESS;
+    public void markAccepted(String providerMessageId) {
+        this.result = AttemptResult.ACCEPTED;
         this.providerMessageId = providerMessageId;
         this.failureReason = null;
         this.nextRetryAt = null;
