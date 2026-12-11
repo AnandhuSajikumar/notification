@@ -72,7 +72,7 @@ public class NotificationConsumer {
                 && dispatchService.dispatch(channel, resolvedAddress, event.getPayload());
 
         if (success) {
-            attempt.markSuccess();
+            attempt.markAccepted();
             notification.markSent();
         } else if (retryPolicy.isExhausted(attempt.getAttemptNumber())) {
             attempt.markFailure(null);
