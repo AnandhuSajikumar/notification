@@ -37,7 +37,7 @@ public class NotificationService {
     private final TemplateService templateService;
     private final NotificationRecorder notificationRecorder;
 
-    @Transactional
+
     public NotificationRequest createNotification(Long tenantId ,CreateNotificationRequest request) {
         CreateNotificationRequest.Recipient recipient =  request.getRecipient();
         //normalize the contact details
