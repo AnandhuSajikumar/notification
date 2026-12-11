@@ -32,7 +32,7 @@ public class RetryExecutor {
         );
 
         if(success){
-            retryAttempt.markSuccess();
+            retryAttempt.markAccepted();
             notificationRequest.markSent();
         }else if(
             retryPolicy.isExhausted(newAttemptNumber)){
