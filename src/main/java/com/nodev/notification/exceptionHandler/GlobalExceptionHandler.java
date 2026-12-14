@@ -153,8 +153,30 @@ public class GlobalExceptionHandler {
                 .body(GenericResponse.failure(message));
     }
 
+    // Gateway management errors (#18 - #20). Adapter problem sentences name fields and never
+    // include values, so the message is safe to return.
+    @ExceptionHandler({UnknownProviderException.class, InvalidGatewayConfigException.class})
+    public ResponseEntity<GenericResponse<Void>> handleInvalidGatewayRequest(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(GenericResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(GatewayNotFoundException.class)
+    public ResponseEntity<GenericResponse<Void>> handleGatewayNotFound(GatewayNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(GenericResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler({InvalidGatewayStateException.class, DefaultGatewayConflictException.class,
+            GatewayModifiedConcurrentlyException.class})
+    public ResponseEntity<GenericResponse<Void>> handleGatewayConflict(RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(GenericResponse.failure(e.getMessage()));
+    }
+
     // Backstop only. TenantNotSetException lands here on purpose: it is a programming
     // error, so it must surface as a loud internal error, never a friendly 4xx.
+    // CredentialCipherException lands here on purpose too: a credential that cannot be
+    // encrypted or decrypted is an internal data or configuration problem, not something
+    // the caller did, and its message is generic so nothing about the credentials leaks.
+    // (On the delivery path the sender catches it and records a PermanentFailure instead.)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<GenericResponse<Void>> handleUnexpected(Exception e) {
         log.error("Unhandled exception", e);
