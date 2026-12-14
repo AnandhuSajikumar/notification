@@ -36,6 +36,12 @@ public class Gateway {
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "gateway_seq_gen")
     private Long id;
 
+    // Optimistic locking (V19): a change made from a stale copy fails at flush with an
+    // optimistic-locking exception instead of overwriting a newer change.
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tenant_id", nullable = false)
     private Tenant tenant;
