@@ -70,10 +70,9 @@ public class NotificationService {
             throw new RateLimitExceededException(request.getRecipient().getId());
         }
 
-        var subscriber =  subscriberService.upsert(tenantId, recipientId, contact);
 
-        return notificationRecorder.record(tenantId, subscriber.getId(), version.getId(),
-                request.getVariables(), request.getIdempotencyKey(), fingerprint);
+        return notificationRecorder.record(tenantId, recipientId, contact, 
+                version.getId(), request.getVariables(), request.getIdempotencyKey(), fingerprint);
 
     }
 
