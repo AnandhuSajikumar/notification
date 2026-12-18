@@ -14,7 +14,7 @@ CREATE TABLE delivery_attempts (
                                    parent_attempt_id   BIGINT       REFERENCES delivery_attempts(id),
                                    channel             VARCHAR(16)  NOT NULL,
                                    attempt_number      INT          NOT NULL,
-                                   result              VARCHAR(16),                -- NULL until the attempt completes
+                                   result              VARCHAR(32),                -- NULL until the attempt completes
                                    next_retry_at       TIMESTAMPTZ,                 -- set only when result = FAILURE and a retry is scheduled
                                    dispatched_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
                                    webhook_status      VARCHAR(16),                 -- DELIVERED | BOUNCED, set later by simulated webhook callback
