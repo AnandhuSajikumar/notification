@@ -34,17 +34,18 @@ import java.util.Map;
 public class NotificationRecorder {
 
     private final TenantRepository tenantRepository;
-    private final SubscriberRepository subscriberRepository;
     private final TemplateVersionRepository templateVersionRepository;
     private final NotificationRequestRepository notificationRequestRepository;
     private final OutboxEventRepository outboxEventRepository;
 
     @Transactional
-    public NotificationRequest record(Long tenantId, Long subscriberId, Long templateVersionId,
+    public NotificationRequest record(Long tenantId, String recipientId, ContactDetails contact, Long templateVersionId,
                                       Map<String, Object> variables, String idempotencyKey, String fingerprint) {
         Tenant tenant = tenantRepository.getReferenceById(tenantId);
-        Subscriber subscriber = subscriberRepository.getReferenceById(subscriberId);
         TemplateVersion templateVersion = templateVersionRepository.getReferenceById(templateVersionId);
+
+        var subscriber = subscriberService.upsert(tenantId, recipientId, contact);
+
 
         NotificationRequest notification = new NotificationRequest(
                 tenant, subscriber, templateVersion, variables, idempotencyKey, fingerprint);
@@ -69,6 +70,8 @@ public class NotificationRecorder {
 
         log.info("Created notification id={} tenantId={} status={}",
                 notification.getId(), tenantId, notification.getStatus());
+
+        
         return notification;
     }
 }

@@ -25,7 +25,7 @@ public class SubscriberUpserter {
     private final SubscriberRepository subscriberRepository;
     private final TenantRepository tenantRepository;
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public Subscriber upsertOnce(Long tenantId, String recipientId, ContactDetails contact) {
         Optional<Subscriber> existing = subscriberRepository.findByTenant_IdAndRecipientId(tenantId, recipientId);
 
